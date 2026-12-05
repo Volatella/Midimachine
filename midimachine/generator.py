@@ -9,6 +9,10 @@ MODES = {
     "mixolydian": [0, 2, 4, 5, 7, 9, 10],
     "aeolian": [0, 2, 3, 5, 7, 8, 10],
     "ionian": [0, 2, 4, 5, 7, 9, 11],
+    "phrygian": [0, 1, 3, 5, 7, 8, 10],
+    "lydian": [0, 2, 4, 6, 7, 9, 11],
+    "harmonic_minor": [0, 2, 3, 5, 7, 8, 11],
+    "phrygian_dominant": [0, 1, 4, 5, 7, 8, 10],
 }
 # GM programs (0-indexed)
 PAN_FLUTE, FLUTE, HARP, STRINGS, CONTRABASS, LUTE = 75, 73, 46, 48, 43, 24
@@ -83,20 +87,39 @@ def build_form(rng, beats, bars_per_section=8):
         ("outro", cadence(m, 7), 2, 0.6),
     ]
 
-def generate(path, seed=None, mode=None, bpm=None, bars=8):
+# Style presets. GM programs are 0-indexed.
+# drums: (downbeat, backbeat, offbeat) GM percussion keys, or None for no drums
+STYLES = {
+    "town":    dict(modes=["ionian", "mixolydian"], bpm=(95, 115), lead=[PAN_FLUTE, FLUTE, 68],
+                    accomp=[HARP, LUTE], pad=[STRINGS], bass=[CONTRABASS], drums=(36, 39, 54)),
+    "dungeon": dict(modes=["phrygian", "aeolian"], bpm=(60, 80), lead=[71, 42, 19],
+                    accomp=[HARP, 11], pad=[49, 52], bass=[CONTRABASS, 58], drums=(47, None, None)),
+    "desert":  dict(modes=["phrygian_dominant", "harmonic_minor"], bpm=(90, 110), lead=[72, 104, 68],
+                    accomp=[15, 107, HARP], pad=[STRINGS], bass=[CONTRABASS], drums=(60, 61, 69)),
+    "shanty":  dict(modes=["dorian", "aeolian", "mixolydian"], bpm=(110, 135), lead=[21, 22, 109],
+                    accomp=[25, LUTE], pad=[STRINGS], bass=[CONTRABASS, 58], drums=(36, 39, 54)),
+    "elven":   dict(modes=["lydian", "ionian", "dorian"], bpm=(70, 90), lead=[FLUTE, PAN_FLUTE, 78],
+                    accomp=[HARP, 8], pad=[49, 91], bass=[CONTRABASS], drums=None),
+    "battle":  dict(modes=["aeolian", "dorian"], bpm=(125, 145), lead=[56, 60, 61],
+                    accomp=[48, 45], pad=[48, 61], bass=[CONTRABASS, 58], drums=(36, 38, 42)),
+}
+
+def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None):
     """bars = bars per main section."""
     rng = random.Random(seed)
-    mode = mode or rng.choice(list(MODES))
-    bpm = bpm or rng.randint(80, 120)
+    style = style or rng.choice(list(STYLES))
+    st = STYLES[style]
+    mode = mode or rng.choice(st["modes"])
+    bpm = bpm or rng.randint(*st["bpm"])
     root = rng.choice([57, 60, 62, 55])  # A, C, D, G
     beats = 4
     q = PPQ
 
     cond = Track("Conductor"); cond.tempo(bpm)
-    lead = Track("Lead", 0, rng.choice([PAN_FLUTE, FLUTE]))
-    harp = Track("Harp", 1, rng.choice([HARP, LUTE]))
-    pad = Track("Strings", 2, STRINGS)
-    bass = Track("Bass", 3, CONTRABASS)
+    lead = Track("Lead", 0, rng.choice(st["lead"]))
+    harp = Track("Accomp", 1, rng.choice(st["accomp"]))
+    pad = Track("Pad", 2, rng.choice(st["pad"]))
+    bass = Track("Bass", 3, rng.choice(st["bass"]))
     drums = Track("Drums", 9)
 
     progs = {"A": rng.choice([[0, 6, 3, 4], [0, 3, 6, 4], [0, 5, 3, 4]]),
@@ -122,13 +145,16 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8):
             for i in range(8):
                 harp.note(start + i * q // 2, q // 2, arp[[0, 1, 2, 3, 2, 1, 0, 1][i]] + 12,
                           int((60 + rng.randint(0, 15)) * inten))
-            if name in ("intro", "outro"):
+            if name in ("intro", "outro") or not st["drums"]:
                 continue
+            down, back, off = st["drums"]
             for bt in range(beats):
-                drums.note(start + bt * q, q // 4, 36 if bt % 2 == 0 else 39, int(75 * inten))
-                if name == "B" or rng.random() < 0.4:
-                    drums.note(start + bt * q + q // 2, q // 4, 54, int(55 * inten))
+                key = down if bt % 2 == 0 else back
+                if key:
+                    drums.note(start + bt * q, q // 4, key, int(75 * inten))
+                if off and (name == "B" or style == "battle" or rng.random() < 0.4):
+                    drums.note(start + bt * q + q // 2, q // 4, off, int(55 * inten))
         bar0 += nbars
 
     write(path, [cond, lead, harp, pad, bass, drums], PPQ)
-    return {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0}
+    return {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style}
