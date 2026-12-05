@@ -1,9 +1,37 @@
 # Midimachine
 
-Generates MIDI music in the style of classic RuneScape-era soundtracks (modal flute melodies, harp arpeggios, strings, simple percussion). No dependencies.
+Generates MIDI music in the style of classic early-2000s fantasy MMO soundtracks (RuneScape-era):
+modal flute melodies, harp/lute accompaniment, string pads, drone-ish bass and light percussion.
+Pure Python 3, no dependencies.
 
-    python3 -m midimachine -o song.mid --seed 42 --mode dorian
+## Usage
 
-Styles: `--style town|dungeon|desert|shanty|elven|battle` (random if omitted).
+```bash
+python3 -m midimachine -o song.mid
+python3 -m midimachine -o dungeon.mid --style dungeon --seed 7
+python3 -m midimachine -n 10 --outdir songs --style town
+```
 
-Humanization (timing/velocity jitter, grace notes, trills, mordents): `--humanize 0..1` (default 0.6).
+| Option | Meaning |
+|---|---|
+| `-o, --output` | output file (single song), default `song.mid` |
+| `--style` | `town`, `dungeon`, `desert`, `shanty`, `elven`, `battle` (random if omitted) |
+| `--mode` | scale: `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian`, `harmonic_minor`, `phrygian_dominant` |
+| `--bpm` | tempo (defaults to the style's range) |
+| `--bars` | bars per main section (default 8) |
+| `--humanize` | 0 = strictly on the beat, 1 = loosest timing and most ornaments (default 0.6) |
+| `--seed` | same seed + same options = same song |
+| `-n, --count`, `--outdir` | batch: writes `<style>_<seed>.mid` files, seeds counting up from `--seed` |
+
+## How it works
+
+- **Form:** intro, A, B, A', outro. A and A' develop a 2-bar motif (repeat, sequence, inversion, retrograde); B contrasts and ends on the dominant.
+- **Harmony:** diatonic progressions per section, cadences to the tonic.
+- **Styles:** each preset sets scales, tempo range, General MIDI instruments and drum kit.
+- **Feel:** timing and velocity jitter, phrase accents, grace notes, trills, mordents, and arpeggio or strum accompaniment patterns.
+
+## Tests
+
+```bash
+python3 -m unittest discover tests
+```

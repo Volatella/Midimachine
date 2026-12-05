@@ -4,4 +4,4 @@
 - [x] Phase 2: Song form (intro/A/B/A'/outro), motif development (repeat, sequence, inversion)
 - [x] Phase 3: Style presets (medieval town, dungeon, desert, sea shanty, elven, battle) with tempo/mode/instrument sets
 - [x] Phase 4: Humanization (velocity/timing jitter), ornaments (grace notes, trills), arpeggiated harp/lute patterns
-- [ ] Phase 5: Tests, seeds for reproducibility, batch generation, README polish
+- [x] Phase 5: Tests, seeds for reproducibility, batch generation, README polish
