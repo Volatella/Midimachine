@@ -14,6 +14,7 @@ class Track:
         self.events = []  # (abs_tick, order, bytes)
         self.channel = channel
         self.program = program
+        self.notes = []  # (start, dur, pitch, vel) for the built-in synth
         if name:
             b = name.encode()
             self.events.append((0, 0, b"\xff\x03" + _vlq(len(b)) + b))
@@ -22,6 +23,7 @@ class Track:
 
     def note(self, start, dur, pitch, vel=90):
         pitch = max(0, min(127, int(pitch)))
+        self.notes.append((start, max(1, dur), pitch, max(1, min(127, int(vel)))))
         self.events.append((start, 3, bytes([0x90 | self.channel, pitch, max(1, min(127, int(vel)))])))
         self.events.append((start + max(1, dur), 2, bytes([0x80 | self.channel, pitch, 0])))
 

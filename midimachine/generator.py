@@ -138,7 +138,7 @@ def ornamented_note(track, rng, start, dur, pitch, vel, scale_up, amount, q):
         return
     track.note(start, dur, pitch, vel)
 
-def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=0.6):
+def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=0.6, with_tracks=False):
     """bars = bars per main section."""
     rng = random.Random(seed)
     style = style or rng.choice(list(STYLES))
@@ -205,5 +205,8 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=
                     drums.note(t, q // 4, off, v)
         bar0 += nbars
 
-    write(path, [cond, lead, harp, pad, bass, drums], PPQ)
-    return {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style, "arp": pat_name}
+    info = {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style, "arp": pat_name}
+    tracks = [cond, lead, harp, pad, bass, drums]
+    if path:
+        write(path, tracks, PPQ)
+    return (info, tracks) if with_tracks else info
