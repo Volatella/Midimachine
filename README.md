@@ -4,7 +4,18 @@ Generates MIDI music in the style of classic early-2000s fantasy MMO soundtracks
 modal flute melodies, harp/lute accompaniment, string pads, drone-ish bass and light percussion.
 Pure Python 3, no dependencies.
 
-## Usage
+## One-click start (GUI)
+
+Double-click the launcher for your system (needs Python 3 with Tkinter, which the python.org installers include):
+
+- **Windows:** `start.bat`
+- **macOS:** `start.command`
+- **Linux:** `start.sh` (on Debian/Ubuntu, `sudo apt install python3-tk` if Tkinter is missing)
+
+Pick a style (or leave it random) and press **Generate Song**. Songs are saved to `~/Midimachine Songs`
+and open in your default MIDI player. Double-click a history entry to replay it.
+
+## Command line
 
 ```bash
 python3 -m midimachine -o song.mid
