@@ -3,5 +3,5 @@
 - [x] Phase 1: Dependency-free MIDI writer + basic generator (modal melody, bass, chords, drums) + CLI
 - [x] Phase 2: Song form (intro/A/B/A'/outro), motif development (repeat, sequence, inversion)
 - [x] Phase 3: Style presets (medieval town, dungeon, desert, sea shanty, elven, battle) with tempo/mode/instrument sets
-- [ ] Phase 4: Humanization (velocity/timing jitter), ornaments (grace notes, trills), arpeggiated harp/lute patterns
+- [x] Phase 4: Humanization (velocity/timing jitter), ornaments (grace notes, trills), arpeggiated harp/lute patterns
 - [ ] Phase 5: Tests, seeds for reproducibility, batch generation, README polish

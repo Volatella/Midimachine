@@ -104,7 +104,41 @@ STYLES = {
                     accomp=[48, 45], pad=[48, 61], bass=[CONTRABASS, 58], drums=(36, 38, 42)),
 }
 
-def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None):
+ARP_PATTERNS = {
+    "rolling":  [0, 1, 2, 3, 2, 1, 0, 1],
+    "up":       [0, 1, 2, 3, 0, 1, 2, 3],
+    "alberti":  [0, 2, 1, 2, 0, 2, 1, 2],
+    "strum":    None,  # lute-style block strums on beats 1 and 3
+    "waltzy":   [0, 2, 3, 2, 1, 2, 3, 2],
+}
+
+def human(rng, tick, vel, amount):
+    """Timing jitter (ticks) and velocity jitter; amount 0..1."""
+    jt = int(rng.gauss(0, 12 * amount))
+    jv = int(rng.gauss(0, 8 * amount))
+    return max(0, tick + jt), max(1, min(127, vel + jv))
+
+def ornamented_note(track, rng, start, dur, pitch, vel, scale_up, amount, q):
+    """Plays a melody note, sometimes with a grace note, trill or mordent."""
+    r = rng.random()
+    g = q // 8
+    if r < 0.12 * amount and start >= g:  # grace note from above
+        track.note(start - g, g, scale_up, vel - 15)
+    elif r < 0.18 * amount and dur >= 2 * q:  # trill on long notes
+        t, alt = start, False
+        while t < start + dur // 2:
+            track.note(t, g, scale_up if alt else pitch, vel - (10 if alt else 0))
+            t += g; alt = not alt
+        track.note(t, start + dur - t, pitch, vel)
+        return
+    elif r < 0.25 * amount and dur >= q:  # mordent
+        track.note(start, g, pitch, vel)
+        track.note(start + g, g, scale_up, vel - 10)
+        track.note(start + 2 * g, dur - 2 * g, pitch, vel)
+        return
+    track.note(start, dur, pitch, vel)
+
+def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=0.6):
     """bars = bars per main section."""
     rng = random.Random(seed)
     style = style or rng.choice(list(STYLES))
@@ -122,6 +156,9 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None):
     bass = Track("Bass", 3, rng.choice(st["bass"]))
     drums = Track("Drums", 9)
 
+    hz = humanize
+    pat_name = "strum" if harp.program in (LUTE, 25) and rng.random() < 0.5 else \
+        rng.choice([k for k in ARP_PATTERNS if k != "strum"])
     progs = {"A": rng.choice([[0, 6, 3, 4], [0, 3, 6, 4], [0, 5, 3, 4]]),
              "B": rng.choice([[3, 4, 5, 4], [5, 3, 6, 4], [3, 0, 4, 4]])}
     bar0 = 0
@@ -129,8 +166,11 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None):
         base = bar0 * beats
         if mel:
             for s, d, deg in mel:
-                lead.note(int((base + s) * q), int(d * q * 0.95),
-                          degree_to_pitch(root, mode, deg), int(rng.randint(80, 100) * inten))
+                t, v = human(rng, int((base + s) * q), int(rng.randint(80, 100) * inten), hz)
+                if s == 0:
+                    v = min(127, v + 10)  # phrase accent
+                ornamented_note(lead, rng, t, int(d * q * 0.95), degree_to_pitch(root, mode, deg), v,
+                                degree_to_pitch(root, mode, deg + 1), hz, q)
         prog = progs.get(name, progs["A"])
         for b in range(nbars):
             last = b == nbars - 1
@@ -142,19 +182,28 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None):
             bass.note(start, 2 * q, triad[0] - 12, int(85 * inten))
             bass.note(start + 2 * q, 2 * q, triad[0] - 5, int(75 * inten))
             arp = triad + [triad[0] + 12]
-            for i in range(8):
-                harp.note(start + i * q // 2, q // 2, arp[[0, 1, 2, 3, 2, 1, 0, 1][i]] + 12,
-                          int((60 + rng.randint(0, 15)) * inten))
+            pat = ARP_PATTERNS[pat_name]
+            if pat is None:
+                for bt in (0, 2):
+                    for k, p in enumerate(arp):  # rolled strum, slightly spread
+                        t, v = human(rng, start + bt * q + k * 15, int(70 * inten), hz)
+                        harp.note(t, 2 * q - k * 15, p + 12, v)
+            else:
+                for i in range(8):
+                    t, v = human(rng, start + i * q // 2, int((60 + (10 if i % 2 == 0 else 0)) * inten), hz)
+                    harp.note(t, q // 2, arp[pat[i]] + 12, v)
             if name in ("intro", "outro") or not st["drums"]:
                 continue
             down, back, off = st["drums"]
             for bt in range(beats):
                 key = down if bt % 2 == 0 else back
                 if key:
-                    drums.note(start + bt * q, q // 4, key, int(75 * inten))
+                    t, v = human(rng, start + bt * q, int((80 if bt == 0 else 70) * inten), hz)
+                    drums.note(t, q // 4, key, v)
                 if off and (name == "B" or style == "battle" or rng.random() < 0.4):
-                    drums.note(start + bt * q + q // 2, q // 4, off, int(55 * inten))
+                    t, v = human(rng, start + bt * q + q // 2, int(55 * inten), hz)
+                    drums.note(t, q // 4, off, v)
         bar0 += nbars
 
     write(path, [cond, lead, harp, pad, bass, drums], PPQ)
-    return {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style}
+    return {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style, "arp": pat_name}

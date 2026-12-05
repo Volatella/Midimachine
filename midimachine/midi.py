@@ -13,6 +13,7 @@ class Track:
     def __init__(self, name="", channel=0, program=None):
         self.events = []  # (abs_tick, order, bytes)
         self.channel = channel
+        self.program = program
         if name:
             b = name.encode()
             self.events.append((0, 0, b"\xff\x03" + _vlq(len(b)) + b))
