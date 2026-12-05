@@ -52,9 +52,15 @@ class App(tk.Tk):
             ttk.Label(f, text=label).grid(row=i, column=0, sticky="w", pady=3)
             w.grid(row=i, column=1, columnspan=2, sticky="we", pady=3)
         r = len(rows) + 1
-        ttk.Label(f, text="Save to").grid(row=r, column=0, sticky="w")
-        ttk.Entry(f, textvariable=self.outdir, width=24).grid(row=r, column=1, sticky="we")
-        ttk.Button(f, text="…", width=3, command=self.pick_dir).grid(row=r, column=2)
+        # Save location is kept out of the main window (handy for demos); change it from the menu.
+        menu = tk.Menu(self)
+        fm = tk.Menu(menu, tearoff=0)
+        fm.add_command(label="Change save folder…", command=self.pick_dir)
+        fm.add_command(label="Open save folder", command=lambda: self.ensure_dir() and open_file(self.outdir.get()))
+        fm.add_separator()
+        fm.add_command(label="Quit", command=self.quit_app)
+        menu.add_cascade(label="File", menu=fm)
+        self.config(menu=menu)
         ttk.Checkbutton(f, text="Play as soon as it is ready", variable=self.autoplay).grid(row=r + 1, columnspan=3, sticky="w", pady=4)
 
         gen = tk.Button(f, text="▶  Generate Song", font=("TkDefaultFont", 14, "bold"),
@@ -63,7 +69,6 @@ class App(tk.Tk):
         b = ttk.Frame(f); b.grid(row=r + 3, columnspan=3, sticky="we")
         ttk.Button(b, text="▶ Play", command=self.play).pack(side="left", expand=True, fill="x")
         ttk.Button(b, text="■ Stop", command=self.stop).pack(side="left", expand=True, fill="x")
-        ttk.Button(b, text="Open folder", command=lambda: self.ensure_dir() and open_file(self.outdir.get())).pack(side="left", expand=True, fill="x")
 
         ttk.Label(f, text="History (double-click to play)").grid(row=r + 4, columnspan=3, sticky="w", pady=(10, 0))
         self.hist = tk.Listbox(f, height=8, width=52)
@@ -124,7 +129,7 @@ class App(tk.Tk):
         self.songs[path] = (wav, secs)
         desc = f"{info['style']}, {info['mode']}, {info['bpm']} bpm, seed {seed}"
         self.hist.insert(0, f"{os.path.basename(path)}  ({desc})")
-        self.status.config(text=f"Saved {path}")
+        self.status.config(text="Song ready.")
         if self.autoplay.get():
             self.play()
 

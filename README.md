@@ -12,8 +12,8 @@ Double-click the launcher for your system (needs Python 3 with Tkinter, which th
 - **macOS:** `start.command`
 - **Linux:** `start.sh` (on Debian/Ubuntu, `sudo apt install python3-tk` if Tkinter is missing)
 
-Pick a style (or leave it random) and press **Generate Song**. Songs are saved to `~/Midimachine Songs`
-and play right inside the app (built-in synthesizer, nothing to install). Double-click a history entry to replay it.
+Pick a style (or leave it random) and press **Generate Song**. Songs are saved to `~/Midimachine Songs` (change it under **File > Change save folder…**; the path is kept off the main window)
+and play right inside the app (built-in stereo synthesizer with reverb, nothing to install). Double-click a history entry to replay it.
 
 ## Command line
 
