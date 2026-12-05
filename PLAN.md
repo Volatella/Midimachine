@@ -6,3 +6,4 @@
 - [x] Phase 4: Humanization (velocity/timing jitter), ornaments (grace notes, trills), arpeggiated harp/lute patterns
 - [x] Phase 5: Tests, seeds for reproducibility, batch generation, README polish
 - [x] Phase 6: Better sound: stereo panning, reverb, wavetable instruments (detuned strings, breathy flute, brass, reeds), better drums, soft limiter
+- [x] Phase 7: Smarter music: chord-tone melodies, call-and-response B, counter-melody, song forms (ABA, AABA, ABAC, ABCA), key lift, loopable mode

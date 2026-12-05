@@ -66,26 +66,90 @@ def cadence(phrase, deg=7):
 def shift(phrase, beats):
     return [(s + beats, d, deg) for s, d, deg in phrase]
 
-def build_form(rng, beats, bars_per_section=8):
-    """Return list of (section_name, melody_notes or None, bars, intensity)."""
-    half = bars_per_section // 2
+def call_and_response(rng, beats, bars):
+    """B section: lead 'calls' for 2 bars, counter instrument answers for 2 bars."""
+    lead, counter = [], []
+    for i in range(0, bars, 4):
+        call = make_melody(rng, 2, beats)
+        resp = develop(call, rng.choice(["sequence", "inversion", "retrograde"]), beats, rng)
+        lead += shift(call, i * beats)
+        counter += shift(resp, (i + 2) * beats)
+    return lead, counter
+
+FORMS = {
+    "ABA":   ["intro", "A", "B", "A'", "outro"],
+    "AABA":  ["intro", "A", "A2", "B", "A'", "outro"],
+    "ABAC":  ["intro", "A", "B", "A'", "C", "A'", "outro"],
+    "ABCA":  ["intro", "A", "B", "C", "A'", "outro"],
+}
+
+def build_form(rng, beats, bars_per_section=8, form=None, loop=False):
+    """Return (form name, list of sections). Each section is a dict with
+    name, melody, counter, bars, intensity, transpose (semitones)."""
+    form = form or rng.choice(list(FORMS))
     m = make_melody(rng, 2, beats)  # 2-bar core motif
     span = 2 * beats
+    nb = bars_per_section
     def phrase(kinds, final):
+        reps = max(1, nb // 2)
+        kinds = (kinds * reps)[:reps]
         out = []
         for i, k in enumerate(kinds):
             out += shift(develop(m, k, beats, rng), i * span)
         return cadence(out, final)
-    A = phrase(["repeat", "sequence", "repeat", "inversion"], 7)
-    B = cadence(make_melody(rng, bars_per_section, beats), 11)  # B ends on dominant
-    A2 = phrase(["repeat", "sequence", "retrograde", "repeat"], 7)
-    return [
-        ("intro", None, 4, 0.5),
-        ("A", A, bars_per_section, 0.8),
-        ("B", B, bars_per_section, 1.0),
-        ("A'", A2, bars_per_section, 0.9),
-        ("outro", cadence(m, 7), 2, 0.6),
-    ]
+    lift = rng.random() < 0.35 and "outro" in FORMS[form]  # key change up a whole step for the last A'
+    secs = []
+    names = FORMS[form]
+    if loop:
+        names = [n for n in names if n not in ("intro", "outro")]
+        lift = False
+    last_a = max(i for i, n in enumerate(names) if n == "A'")
+    for i, n in enumerate(names):
+        sec = dict(name=n, melody=None, counter=[], bars=nb, intensity=0.85, transpose=0)
+        if n == "intro":
+            sec.update(bars=4, intensity=0.5)
+        elif n == "A":
+            sec.update(melody=phrase(["repeat", "sequence", "repeat", "inversion"], 7), intensity=0.8)
+        elif n == "A2":
+            sec.update(melody=phrase(["repeat", "inversion", "sequence", "repeat"], 7), intensity=0.85)
+        elif n == "B":
+            lead, counter = call_and_response(rng, beats, nb)
+            sec.update(melody=cadence(lead, 11), counter=counter, intensity=1.0)
+        elif n == "C":
+            sec.update(melody=cadence(make_melody(rng, nb, beats), 9), intensity=0.9)
+        elif n == "A'":
+            mel = phrase(["repeat", "sequence", "retrograde", "repeat"], 7)
+            # counter-melody: a third below the lead on longer notes
+            counter = [(s0, d, deg - 2) for s0, d, deg in mel if d >= 1]
+            sec.update(melody=mel, counter=counter, intensity=0.95)
+            if lift and i == last_a:
+                sec.update(transpose=2, intensity=1.0)
+        elif n == "outro":
+            sec.update(melody=cadence(m, 7), bars=2, intensity=0.6)
+        secs.append(sec)
+    if lift:
+        for sec in secs:
+            if sec["name"] == "outro":
+                sec["transpose"] = 2
+    return form, secs
+
+def chord_for(name, b, nbars, progs):
+    last = b == nbars - 1
+    if last and name in ("A", "A2", "A'", "outro"):
+        return 0
+    if last and name == "B":
+        return 4
+    if last and name == "C":
+        return 4
+    return progs.get(name, progs["A"])[b % 4]
+
+def snap_to_chord(deg, cd):
+    """Move a scale degree to the nearest chord tone of the triad on degree cd."""
+    tones = {(cd + k) % 7 for k in (0, 2, 4)}
+    for off in (0, -1, 1, -2, 2):
+        if (deg + off) % 7 in tones:
+            return deg + off
+    return deg
 
 # Style presets. GM programs are 0-indexed.
 # drums: (downbeat, backbeat, offbeat) GM percussion keys, or None for no drums
@@ -138,7 +202,7 @@ def ornamented_note(track, rng, start, dur, pitch, vel, scale_up, amount, q):
         return
     track.note(start, dur, pitch, vel)
 
-def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=0.6, with_tracks=False):
+def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=0.6, with_tracks=False, form=None, loop=False):
     """bars = bars per main section."""
     rng = random.Random(seed)
     style = style or rng.choice(list(STYLES))
@@ -155,27 +219,43 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=
     pad = Track("Pad", 2, rng.choice(st["pad"]))
     bass = Track("Bass", 3, rng.choice(st["bass"]))
     drums = Track("Drums", 9)
+    counter = Track("Counter", 4, rng.choice([p for p in st["lead"] + st["accomp"] if p != lead.program] or st["lead"]))
 
     hz = humanize
     pat_name = "strum" if harp.program in (LUTE, 25) and rng.random() < 0.5 else \
         rng.choice([k for k in ARP_PATTERNS if k != "strum"])
     progs = {"A": rng.choice([[0, 6, 3, 4], [0, 3, 6, 4], [0, 5, 3, 4]]),
-             "B": rng.choice([[3, 4, 5, 4], [5, 3, 6, 4], [3, 0, 4, 4]])}
+             "B": rng.choice([[3, 4, 5, 4], [5, 3, 6, 4], [3, 0, 4, 4]]),
+             "C": rng.choice([[5, 2, 3, 4], [5, 3, 1, 4], [2, 5, 3, 4]])}
+    progs["A2"] = progs["A'"] = progs["A"]
+    form, sections = build_form(rng, beats, bars, form, loop)
     bar0 = 0
-    for name, mel, nbars, inten in build_form(rng, beats, bars):
+    for sec in sections:
+        name, nbars, inten = sec["name"], sec["bars"], sec["intensity"]
+        tonic = root + sec["transpose"]
         base = bar0 * beats
-        if mel:
-            for s, d, deg in mel:
-                t, v = human(rng, int((base + s) * q), int(rng.randint(80, 100) * inten), hz)
-                if s == 0:
+        chords = [chord_for(name, b, nbars, progs) for b in range(nbars)]
+        def place(track, notes, vel_lo, vel_hi, ornaments):
+            for s, d, deg in notes:
+                bar_i = min(int(s // beats), nbars - 1)
+                if (s % beats) in (0, 2):  # strong beats land on chord tones
+                    deg = snap_to_chord(deg, chords[bar_i])
+                t, v = human(rng, int((base + s) * q), int(rng.randint(vel_lo, vel_hi) * inten), hz)
+                if s % (2 * beats) == 0:
                     v = min(127, v + 10)  # phrase accent
-                ornamented_note(lead, rng, t, int(d * q * 0.95), degree_to_pitch(root, mode, deg), v,
-                                degree_to_pitch(root, mode, deg + 1), hz, q)
-        prog = progs.get(name, progs["A"])
+                pitch = degree_to_pitch(tonic, mode, deg)
+                if ornaments:
+                    ornamented_note(track, rng, t, int(d * q * 0.95), pitch, v,
+                                    degree_to_pitch(tonic, mode, deg + 1), hz, q)
+                else:
+                    track.note(t, int(d * q * 0.95), pitch, v)
+        if sec["melody"]:
+            place(lead, sec["melody"], 80, 100, True)
+        if sec["counter"]:
+            place(counter, sec["counter"], 60, 78, False)
         for b in range(nbars):
-            last = b == nbars - 1
-            cd = 0 if (last and name in ("A", "A'", "outro")) else (4 if last and name == "B" else prog[b % 4])
-            triad = [degree_to_pitch(root - 12, mode, cd + i) for i in (0, 2, 4)]
+            cd = chords[b]
+            triad = [degree_to_pitch(tonic - 12, mode, cd + i) for i in (0, 2, 4)]
             start = (bar0 + b) * beats * q
             for p in triad:
                 pad.note(start, beats * q, p, int(60 * inten))
@@ -196,17 +276,18 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=
                 continue
             down, back, off = st["drums"]
             for bt in range(beats):
-                key = down if bt % 2 == 0 else back
-                if key:
+                hit = down if bt % 2 == 0 else back
+                if hit:
                     t, v = human(rng, start + bt * q, int((80 if bt == 0 else 70) * inten), hz)
-                    drums.note(t, q // 4, key, v)
+                    drums.note(t, q // 4, hit, v)
                 if off and (name == "B" or style == "battle" or rng.random() < 0.4):
                     t, v = human(rng, start + bt * q + q // 2, int(55 * inten), hz)
                     drums.note(t, q // 4, off, v)
         bar0 += nbars
 
-    info = {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style, "arp": pat_name}
-    tracks = [cond, lead, harp, pad, bass, drums]
+    info = {"mode": mode, "bpm": bpm, "root": root, "seed": seed, "bars": bar0, "style": style, "arp": pat_name,
+            "form": form, "loop": loop}
+    tracks = [cond, lead, harp, pad, bass, drums, counter]
     if path:
         write(path, tracks, PPQ)
     return (info, tracks) if with_tracks else info

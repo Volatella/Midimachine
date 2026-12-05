@@ -30,14 +30,17 @@ python3 -m midimachine -n 10 --outdir songs --style town
 | `--mode` | scale: `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian`, `harmonic_minor`, `phrygian_dominant` |
 | `--bpm` | tempo (defaults to the style's range) |
 | `--bars` | bars per main section (default 8) |
+| `--form` | song structure: `ABA`, `AABA`, `ABAC`, `ABCA` (random if omitted) |
+| `--loop` | leave out the intro and outro so the song loops seamlessly |
 | `--humanize` | 0 = strictly on the beat, 1 = loosest timing and most ornaments (default 0.6) |
 | `--seed` | same seed + same options = same song |
 | `-n, --count`, `--outdir` | batch: writes `<style>_<seed>.mid` files, seeds counting up from `--seed` |
 
 ## How it works
 
-- **Form:** intro, A, B, A', outro. A and A' develop a 2-bar motif (repeat, sequence, inversion, retrograde); B contrasts and ends on the dominant.
-- **Harmony:** diatonic progressions per section, cadences to the tonic.
+- **Form:** intro, then one of ABA, AABA, ABAC or ABCA, then outro. A and A' develop a 2-bar motif (repeat, sequence, inversion, retrograde); B contrasts and ends on the dominant.
+- **Harmony:** diatonic progressions per section, cadences to the tonic; melody notes on strong beats land on chord tones.
+- **Texture:** in B the lead and a second instrument trade 2-bar phrases (call and response); in A' the second instrument plays a counter-melody a third below. Some songs lift the key up a whole step for the last A'.
 - **Styles:** each preset sets scales, tempo range, General MIDI instruments and drum kit.
 - **Feel:** timing and velocity jitter, phrase accents, grace notes, trills, mordents, and arpeggio or strum accompaniment patterns.
 

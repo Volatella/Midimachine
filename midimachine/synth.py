@@ -195,7 +195,7 @@ def _drum(pitch, n):
     return out
 
 # ---------------------------------------------------------------- mixing
-PAN = {"Lead": 0.0, "Accomp": -0.35, "Pad": 0.3, "Bass": 0.0, "Drums": 0.0}
+PAN = {"Lead": 0.0, "Accomp": -0.35, "Pad": 0.3, "Bass": 0.0, "Drums": 0.0, "Counter": 0.4}
 DRUM_PAN = {42: 0.3, 44: 0.3, 46: 0.3, 54: -0.3, 69: 0.4, 70: -0.4, 60: -0.25, 61: 0.25, 39: 0.1}
 GAIN = {"drums": 0.55, "pluck": 0.5, "strings": 0.16, "organ": 0.12, "bass": 0.55,
         "flute": 0.38, "reed": 0.22, "clarinet": 0.3, "brass": 0.26}

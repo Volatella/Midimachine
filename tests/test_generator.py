@@ -23,7 +23,7 @@ class T(unittest.TestCase):
             info = generate(p, seed=1, style=st)
             data = open(p, "rb").read()
             self.assertTrue(data.startswith(b"MThd"))
-            self.assertEqual(data.count(b"MTrk"), 6)
+            self.assertEqual(data.count(b"MTrk"), 7)
             self.assertEqual(info["style"], st)
             self.assertIn(info["mode"], MODES)
 
@@ -48,6 +48,22 @@ class T(unittest.TestCase):
         m = [(0, 1, 7), (1, 1, 8), (2, 2, 9)]
         for k in ("repeat", "sequence", "inversion", "retrograde"):
             self.assertEqual(len(develop(m, k, 4, rng)), 3)
+
+    def test_forms_and_loop(self):
+        from midimachine.generator import FORMS
+        for f in FORMS:
+            info = generate(self.path(f + ".mid"), seed=2, form=f)
+            self.assertEqual(info["form"], f)
+        info, tracks = generate(None, seed=2, loop=True, with_tracks=True)
+        bars = info["bars"]
+        end = max(s + d for t in tracks for s, d, _, _ in t.notes)
+        self.assertLessEqual(end, bars * 4 * 480 + 480)  # nothing spills past the loop point
+
+    def test_strong_beats_are_chord_tones(self):
+        from midimachine.generator import snap_to_chord
+        for cd in range(7):
+            for deg in range(3, 15):
+                self.assertIn((snap_to_chord(deg, cd) - cd) % 7, (0, 2, 4))
 
 if __name__ == "__main__":
     unittest.main()
