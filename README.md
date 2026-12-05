@@ -15,6 +15,8 @@ Double-click the launcher for your system (needs Python 3 with Tkinter, which th
 Pick a style (or leave it random) and press **Generate Song**. Songs are saved to `~/Midimachine Songs` (change it under **File > Change save folder…**; the path is kept off the main window)
 and play right inside the app (built-in stereo synthesizer with reverb, nothing to install). Double-click a history entry to replay it.
 
+The app shows each song as a colour-coded piano roll with a moving playhead. Click anywhere on it (or drag the slider) to jump there. **Play/Pause**, **Stop** and **Repeat** control playback, **★ Favourite** copies the song into a `Favourites` folder, and **File → Export WAV… / Save MIDI as…** saves the current song wherever you like. Shortcuts: Enter = generate, Space = play/pause.
+
 ## Command line
 
 ```bash

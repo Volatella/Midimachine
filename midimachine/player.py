@@ -1,12 +1,30 @@
-"""Plays a WAV file with whatever the OS provides; no third-party packages."""
-import shutil, subprocess, sys
+"""Plays a WAV file with whatever the OS provides; no third-party packages.
+Seeking works by writing a trimmed copy of the WAV and playing that."""
+import os, shutil, subprocess, sys, tempfile, wave
 
 class Player:
     def __init__(self):
         self.proc = None
+        self._flip = 0
 
-    def play(self, wav):
+    def _trim(self, wav, offset):
+        with wave.open(wav, "rb") as src:
+            rate = src.getframerate()
+            src.setpos(min(src.getnframes(), int(offset * rate)))
+            frames = src.readframes(src.getnframes())
+            params = src.getparams()
+        # alternate between two files so we never overwrite the one still being played
+        self._flip ^= 1
+        tmp = os.path.join(tempfile.gettempdir(), f"midimachine_seek_{os.getpid()}_{self._flip}.wav")
+        with wave.open(tmp, "wb") as dst:
+            dst.setparams(params)
+            dst.writeframes(frames)
+        return tmp
+
+    def play(self, wav, offset=0.0):
         self.stop()
+        if offset > 0.05:
+            wav = self._trim(wav, offset)
         if sys.platform.startswith("win"):
             import winsound
             winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC)
