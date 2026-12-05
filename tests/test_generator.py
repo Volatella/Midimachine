@@ -65,5 +65,21 @@ class T(unittest.TestCase):
             for deg in range(3, 15):
                 self.assertIn((snap_to_chord(deg, cd) - cd) % 7, (0, 2, 4))
 
+    def test_custom_style_roundtrip(self):
+        from midimachine import generator as g
+        f = self.path("styles.json")
+        st = dict(modes=["dorian"], bpm=(100, 110), lead=[79], accomp=[24], pad=[48], bass=[43],
+                  drums=(36, 76, 77), busy=True)
+        g.save_custom_style("goblin", st, f)
+        g.STYLES.pop("goblin")
+        self.assertEqual(g.load_custom_styles(f), ["goblin"])
+        info = generate(self.path("g.mid"), seed=1, style="goblin")
+        self.assertEqual(info["mode"], "dorian")
+        self.assertTrue(100 <= info["bpm"] <= 110)
+        with self.assertRaises(ValueError):
+            g.save_custom_style("town", st, f)  # built-in names are protected
+        g.delete_custom_style("goblin", f)
+        self.assertNotIn("goblin", g.STYLES)
+
 if __name__ == "__main__":
     unittest.main()

@@ -165,8 +165,97 @@ STYLES = {
     "elven":   dict(modes=["lydian", "ionian", "dorian"], bpm=(70, 90), lead=[FLUTE, PAN_FLUTE, 78],
                     accomp=[HARP, 8], pad=[49, 91], bass=[CONTRABASS], drums=None),
     "battle":  dict(modes=["aeolian", "dorian"], bpm=(125, 145), lead=[56, 60, 61],
-                    accomp=[48, 45], pad=[48, 61], bass=[CONTRABASS, 58], drums=(36, 38, 42)),
+                    accomp=[48, 45], pad=[48, 61], bass=[CONTRABASS, 58], drums=(36, 38, 42), busy=True),
+    "castle":  dict(modes=["ionian", "mixolydian"], bpm=(85, 100), lead=[56, 60, 68],
+                    accomp=[HARP, 6], pad=[STRINGS, 19], bass=[CONTRABASS, 58], drums=(47, 38, None)),
+    "swamp":   dict(modes=["aeolian", "phrygian"], bpm=(65, 85), lead=[71, 70, 22],
+                    accomp=[11, 25], pad=[52, 49], bass=[58, CONTRABASS], drums=(41, None, 70)),
+    "snow":    dict(modes=["lydian", "aeolian"], bpm=(65, 82), lead=[FLUTE, 79, 8],
+                    accomp=[HARP, 10, 8], pad=[91, 49], bass=[CONTRABASS], drums=None),
+    "mining":  dict(modes=["dorian", "mixolydian"], bpm=(95, 115), lead=[71, 22, 68],
+                    accomp=[25, LUTE], pad=[STRINGS], bass=[58, CONTRABASS], drums=(36, 76, 77)),
+    "tavern":  dict(modes=["mixolydian", "dorian", "ionian"], bpm=(115, 135), lead=[110, 21, 109],
+                    accomp=[LUTE, 25], pad=[STRINGS], bass=[CONTRABASS], drums=(36, 39, 54), busy=True),
+    "boss":    dict(modes=["harmonic_minor", "phrygian"], bpm=(135, 155), lead=[61, 48, 19],
+                    accomp=[48, 45], pad=[52, 48], bass=[58, CONTRABASS], drums=(36, 38, 42), busy=True),
 }
+BUILTIN_STYLES = set(STYLES)
+
+# ---------------------------------------------------------------- custom styles
+import json, os
+CUSTOM_FILE = os.path.join(os.path.expanduser("~"), ".midimachine", "styles.json")
+
+def load_custom_styles(path=None):
+    """Add user-defined styles from the JSON file to STYLES. Returns their names."""
+    path = path or CUSTOM_FILE
+    try:
+        data = json.load(open(path))
+    except (OSError, ValueError):
+        return []
+    for name, st in data.items():
+        if name not in BUILTIN_STYLES:
+            st["bpm"] = tuple(st["bpm"])
+            st["drums"] = tuple(st["drums"]) if st.get("drums") else None
+            STYLES[name] = st
+    return list(data)
+
+def save_custom_style(name, style, path=None):
+    """Validate and store a custom style (overwriting one of the same name)."""
+    path = path or CUSTOM_FILE
+    if not name or name in BUILTIN_STYLES:
+        raise ValueError("Pick a new name (built-in style names are taken).")
+    if not style.get("modes") or any(m not in MODES for m in style["modes"]):
+        raise ValueError("Choose at least one scale.")
+    lo, hi = style["bpm"]
+    if not 30 <= lo <= hi <= 300:
+        raise ValueError("Tempo range must be between 30 and 300, low to high.")
+    for k in ("lead", "accomp", "pad", "bass"):
+        if not style.get(k) or any(not 0 <= p <= 127 for p in style[k]):
+            raise ValueError(f"Pick an instrument for {k}.")
+    try:
+        data = json.load(open(path))
+    except (OSError, ValueError):
+        data = {}
+    data[name] = {**style, "bpm": list(style["bpm"]), "drums": list(style["drums"]) if style.get("drums") else None}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(data, open(path, "w"), indent=2)
+    STYLES[name] = {**style, "bpm": tuple(style["bpm"])}
+
+def delete_custom_style(name, path=None):
+    path = path or CUSTOM_FILE
+    if name in BUILTIN_STYLES:
+        raise ValueError("Built-in styles can't be deleted.")
+    try:
+        data = json.load(open(path))
+    except (OSError, ValueError):
+        data = {}
+    data.pop(name, None)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(data, open(path, "w"), indent=2)
+    STYLES.pop(name, None)
+
+# Friendly names for the instrument pickers (General MIDI programs, 0-indexed)
+INSTRUMENTS = {
+    "Piano": 0, "Harpsichord": 6, "Celesta": 8, "Glockenspiel": 9, "Music box": 10, "Vibraphone": 11,
+    "Dulcimer": 15, "Church organ": 19, "Reed organ": 20, "Accordion": 21, "Harmonica": 22,
+    "Nylon guitar": 24, "Steel guitar": 25, "Fretless bass": 35, "Cello": 42, "Contrabass": 43,
+    "Pizzicato strings": 45, "Harp": 46, "Timpani": 47, "Strings": 48, "Slow strings": 49,
+    "Choir": 52, "Trumpet": 56, "Tuba": 58, "French horn": 60, "Brass section": 61,
+    "Oboe": 68, "Bassoon": 70, "Clarinet": 71, "Piccolo": 72, "Flute": 73, "Recorder": 74,
+    "Pan flute": 75, "Whistle": 78, "Ocarina": 79, "Warm pad": 89, "Choir pad": 91,
+    "Sitar": 104, "Koto": 107, "Bagpipe": 109, "Fiddle": 110, "Shanai": 111,
+}
+DRUM_KITS = {
+    "None": None,
+    "Folk (kick, clap, tambourine)": (36, 39, 54),
+    "Band (kick, snare, hi-hat)": (36, 38, 42),
+    "Hand drums (bongos, cabasa)": (60, 61, 69),
+    "Slow toms": (47, None, None),
+    "March (timpani-ish tom, snare)": (47, 38, None),
+    "Woodblocks": (36, 76, 77),
+}
+
+load_custom_styles()
 
 ARP_PATTERNS = {
     "rolling":  [0, 1, 2, 3, 2, 1, 0, 1],
@@ -280,7 +369,7 @@ def generate(path, seed=None, mode=None, bpm=None, bars=8, style=None, humanize=
                 if hit:
                     t, v = human(rng, start + bt * q, int((80 if bt == 0 else 70) * inten), hz)
                     drums.note(t, q // 4, hit, v)
-                if off and (name == "B" or style == "battle" or rng.random() < 0.4):
+                if off and (name == "B" or st.get("busy") or rng.random() < 0.4):
                     t, v = human(rng, start + bt * q + q // 2, int(55 * inten), hz)
                     drums.note(t, q // 4, off, v)
         bar0 += nbars

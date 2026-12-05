@@ -28,7 +28,7 @@ python3 -m midimachine -n 10 --outdir songs --style town
 | Option | Meaning |
 |---|---|
 | `-o, --output` | output file (single song), default `song.mid` |
-| `--style` | `town`, `dungeon`, `desert`, `shanty`, `elven`, `battle` (random if omitted) |
+| `--style` | `town`, `dungeon`, `desert`, `shanty`, `elven`, `battle`, `castle`, `swamp`, `snow`, `mining`, `tavern`, `boss`, or a custom style (random if omitted) |
 | `--mode` | scale: `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian`, `harmonic_minor`, `phrygian_dominant` |
 | `--bpm` | tempo (defaults to the style's range) |
 | `--bars` | bars per main section (default 8) |
@@ -55,3 +55,7 @@ python3 -m unittest discover tests
 ## Windows exe
 
 Every push builds `Midimachine.exe` on GitHub Actions (workflow "Build Windows exe"); download it from the run's artifacts.
+
+## Custom styles
+
+In the app, **Styles → New custom style…** (or **Edit / copy selected style…**) lets you pick scales, a tempo range, the instrument for each part and a drum kit. Custom styles are saved to `~/.midimachine/styles.json` and also work on the command line with `--style <name>`.

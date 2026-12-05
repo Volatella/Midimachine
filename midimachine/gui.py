@@ -5,6 +5,7 @@ from .generator import generate, STYLES, MODES, FORMS, PPQ
 from .midi import write
 from .synth import render
 from .player import Player
+from .style_editor import StyleEditor
 
 RANDOM = "(random)"
 ROLL_W, ROLL_H = 680, 300
@@ -72,6 +73,10 @@ class App(tk.Tk):
         fm.add_separator()
         fm.add_command(label="Quit", command=self.quit_app)
         menu.add_cascade(label="File", menu=fm)
+        sm = tk.Menu(menu, tearoff=0)
+        sm.add_command(label="New custom style…", command=lambda: self.edit_style(None))
+        sm.add_command(label="Edit / copy selected style…", command=lambda: self.edit_style(self.style_v.get()))
+        menu.add_cascade(label="Styles", menu=sm)
         self.config(menu=menu)
 
     def _build(self):
@@ -81,7 +86,7 @@ class App(tk.Tk):
 
         ttk.Label(left, text="Midimachine", font=("TkDefaultFont", 16, "bold")).grid(columnspan=2, pady=(0, 8))
         rows = [
-            ("Style", ttk.Combobox(left, textvariable=self.style_v, values=[RANDOM] + list(STYLES), state="readonly", width=18)),
+            ("Style", self._style_cb(left)),
             ("Scale", ttk.Combobox(left, textvariable=self.mode_v, values=[RANDOM] + list(MODES), state="readonly", width=18)),
             ("Song form", ttk.Combobox(left, textvariable=self.form_v, values=[RANDOM] + list(FORMS), state="readonly", width=18)),
             ("Tempo (bpm)", ttk.Entry(left, textvariable=self.bpm_v, width=20)),
@@ -138,6 +143,18 @@ class App(tk.Tk):
         self.seek.bind("<ButtonPress-1>", lambda e: setattr(self, "_dragging", True))
         self.bind("<Return>", lambda e: self.generate())
         self.bind("<space>", lambda e: self.toggle_play() if self.focus_get() is not self.hist else None)
+
+    def _style_cb(self, parent):
+        self.style_cb = ttk.Combobox(parent, textvariable=self.style_v, values=[RANDOM] + list(STYLES),
+                                     state="readonly", width=18)
+        return self.style_cb
+
+    def edit_style(self, start):
+        def saved(name):
+            self.style_cb.config(values=[RANDOM] + list(STYLES))
+            self.style_v.set(name if name else RANDOM)
+            self.status.config(text=f"Style '{name}' saved." if name else "Style deleted.")
+        StyleEditor(self, start_from=start if start != RANDOM else None, on_saved=saved)
 
     # ------------------------------------------------------------ generating
     def pick_dir(self):

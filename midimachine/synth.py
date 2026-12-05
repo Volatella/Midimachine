@@ -17,7 +17,7 @@ def _family(program, channel):
         return "drums"
     if program is None:
         return "pluck"
-    if program in (24, 25, 46, 15, 107, 105, 8, 11, 45):   # guitars, harp, dulcimer, koto, celesta, vibes, pizz
+    if program in (0, 6, 8, 9, 10, 11, 15, 24, 25, 45, 46, 47, 104, 105, 107):  # piano, harpsichord, bells, guitars, harp, timpani, sitar, koto
         return "pluck"
     if 32 <= program <= 43 or program == 58:                 # basses, contrabass, tuba
         return "bass"
@@ -29,8 +29,10 @@ def _family(program, channel):
         return "brass"
     if program in (71,):                                     # clarinet: odd harmonics
         return "clarinet"
-    if program in (21, 22, 109, 68, 72, 104):                # accordion, harmonica, bagpipe, oboe, piccolo?, shanai
-        return "reed" if program != 72 else "flute"
+    if program == 110:                                       # fiddle
+        return "strings"
+    if program in (21, 22, 68, 70, 109, 111):                # accordion, harmonica, oboe, bassoon, bagpipe, shanai
+        return "reed"
     return "flute"
 
 # harmonic recipes: list of (harmonic number, amplitude)
@@ -157,7 +159,12 @@ def _drum(pitch, n):
         return _cache[key]
     rnd = random.Random(pitch)
     out = [0.0] * n
-    if pitch in KICKS or pitch in TOMS or pitch in HAND:
+    if pitch in (76, 77):  # wood blocks: short pitched knock
+        f0 = 900 if pitch == 76 else 650
+        for i in range(n):
+            t = i / SR
+            out[i] = math.sin(2 * math.pi * f0 * t) * math.exp(-t * 60) * 0.8
+    elif pitch in KICKS or pitch in TOMS or pitch in HAND:
         if pitch in KICKS:
             f0, sweep, dec = 52, 3.0, 9
         elif pitch in TOMS:
