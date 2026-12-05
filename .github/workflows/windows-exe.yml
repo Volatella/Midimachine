@@ -1,0 +1,28 @@
+name: Build Windows exe
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyinstaller
+      - run: python -m unittest discover tests
+      - run: pyinstaller --onefile --windowed --name Midimachine run_gui.py
+      - name: Smoke test (exe starts and stays up)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Midimachine.exe -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "exe exited early with code $($p.ExitCode)" }
+          Stop-Process $p
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midimachine-windows
+          path: dist/Midimachine.exe

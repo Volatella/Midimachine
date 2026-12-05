@@ -46,3 +46,7 @@ python3 -m midimachine -n 10 --outdir songs --style town
 ```bash
 python3 -m unittest discover tests
 ```
+
+## Windows exe
+
+Every push builds `Midimachine.exe` on GitHub Actions (workflow "Build Windows exe"); download it from the run's artifacts.
